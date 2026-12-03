@@ -32,6 +32,7 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
     private TextView sensLabel;
     private TextView testView;
     private TextView adminView;
+    private TextView navView;
     private TextView diagView;
     private int taps;
     private int doubles;
@@ -54,6 +55,7 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
     protected void onResume() {
         super.onResume();
         refreshAdminStatus();
+        refreshNavStatus();
         refreshDiag();
         testDetector.reset();
         if (accel != null) sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_GAME);
@@ -109,6 +111,7 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
         buildHeader();
         buildServiceCard();
         buildWakeCard();
+        buildNavCard();
         buildControlCard();
         buildTipsCard();
         buildDiagCard();
@@ -124,7 +127,7 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
         TextView title = UiKit.label(this, "TAP//WAKE", 30f, UiKit.CYAN, true);
         title.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ver = UiKit.label(this, "v1.1.3", 12f, UiKit.MAGENTA, true);
+        TextView ver = UiKit.label(this, "v1.2", 12f, UiKit.MAGENTA, true);
         row.addView(title);
         row.addView(ver);
         content.addView(row);
@@ -236,6 +239,36 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
                     }
                 }));
         content.addView(card);
+    }
+
+    private void buildNavCard() {
+        LinearLayout card = UiKit.card(this, "NAV_KEYS");
+        card.addView(note("Pengganti tombol Back / Home / Recent di bawah layar. "
+                + "Ada di panel tombol melayang (baris atas: <  O  []). "
+                + "Tekan lama [] untuk menutup aplikasi latar belakang."));
+        addToggle(card, "Bilah navigasi di bawah layar", prefs.navBar(), Prefs.K_NAVBAR);
+        card.addView(note("Bilah tipis selalu tampil, tapi menutupi sedikit bagian bawah aplikasi."));
+
+        navView = UiKit.label(this, "", 13f, UiKit.TEXT, true);
+        navView.setPadding(0, dp(12), 0, 0);
+        card.addView(navView);
+        card.addView(UiKit.button(this, "AKSESIBILITAS :: BUKA PENGATURAN", UiKit.CYAN,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        startActivity(new Intent(
+                                android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    }
+                }));
+        card.addView(note("Di pengaturan: pilih \"TAP//WAKE Navigasi\" lalu aktifkan. "
+                + "Wajib untuk Back dan Recent; Home tetap jalan tanpa ini."));
+        content.addView(card);
+    }
+
+    private void refreshNavStatus() {
+        boolean on = NavService.isActive();
+        navView.setText(on ? "AKSESIBILITAS :: [ AKTIF ]" : "AKSESIBILITAS :: [ BELUM AKTIF ]");
+        navView.setTextColor(on ? UiKit.CYAN : UiKit.MAGENTA);
     }
 
     private void buildTipsCard() {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_service_label">TAP//WAKE Navigasi</string>
+    <string name="nav_service_desc">Hanya dipakai untuk tombol virtual Back dan Recent Apps (pengganti tombol fisik yang rusak). Tidak membaca isi layar.</string>
+</resources>

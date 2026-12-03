@@ -77,8 +77,54 @@ final class OverlayController {
         root.addView(bubble);
 
         panel = new LinearLayout(ctx);
-        panel.setOrientation(LinearLayout.HORIZONTAL);
+        panel.setOrientation(LinearLayout.VERTICAL);
         panel.setVisibility(View.GONE);
+
+        // Baris 1: navigasi (pengganti tombol kapasitif di bawah layar)
+        LinearLayout navRow = new LinearLayout(ctx);
+        navRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView back = button("<", UiKit.CYAN);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                NavService.back(ctx);          // panel tetap terbuka: Back sering ditekan berulang
+            }
+        });
+        TextView home = button("O", UiKit.CYAN);
+        home.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                panel.setVisibility(View.GONE);
+                NavService.home(ctx);
+            }
+        });
+        TextView recent = button("[]", UiKit.CYAN);
+        recent.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                panel.setVisibility(View.GONE);
+                NavService.recents(ctx);
+            }
+        });
+        recent.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                NavService.clearBackground(ctx);
+                return true;
+            }
+        });
+        navRow.addView(back);
+        navRow.addView(home);
+        navRow.addView(recent);
+        panel.addView(navRow);
+
+        // Baris 2: volume & kunci layar
+        LinearLayout ctlRow = new LinearLayout(ctx);
+        ctlRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(4);
+        ctlRow.setLayoutParams(rowLp);
 
         TextView volUp = button("V+", UiKit.CYAN);
         volUp.setOnClickListener(new View.OnClickListener() {
@@ -102,9 +148,10 @@ final class OverlayController {
                 actions.onLock();
             }
         });
-        panel.addView(volUp);
-        panel.addView(volDown);
-        panel.addView(lock);
+        ctlRow.addView(volUp);
+        ctlRow.addView(volDown);
+        ctlRow.addView(lock);
+        panel.addView(ctlRow);
         root.addView(panel);
 
         lp = new WindowManager.LayoutParams(

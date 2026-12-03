@@ -42,7 +42,7 @@ public class WakeService extends Service implements SensorEventListener,
     private static final long WATCHDOG_MS = 1000L;       // pemeriksaan kesehatan tiap 1 dtk
     private static final long STALL_MS = 2000L;          // tanpa data accelerometer selama ini = macet
     private static final long REARM_MS = 150L;           // sampel pertama setelah daftar ulang dibuang
-    private static final long RETRY_MS = 5000L;          // jeda coba lagi bila aliran belum hidup
+    private static final long RETRY_MS = 120000L;        // cadangan: daftar ulang bila diam > 2 menit
 
     private Prefs prefs;
     private PowerManager pm;
@@ -53,6 +53,7 @@ public class WakeService extends Service implements SensorEventListener,
     private KnockDetector knock;
     private WaveDetector wave;
     private OverlayController overlay;
+    private NavBar navBar;
     private boolean listening;
     private long ignoreUntil;
     private long lastAccelMs;
@@ -101,6 +102,7 @@ public class WakeService extends Service implements SensorEventListener,
         knock = new KnockDetector(this);
         wave = new WaveDetector(this);
         overlay = new OverlayController(this, prefs, this);
+        navBar = new NavBar(this);
 
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_OFF);
@@ -152,6 +154,7 @@ public class WakeService extends Service implements SensorEventListener,
         } catch (Exception ignored) {
         }
         overlay.hide();
+        navBar.hide();
         super.onDestroy();
     }
 
@@ -168,6 +171,11 @@ public class WakeService extends Service implements SensorEventListener,
             overlay.show();
         } else {
             overlay.hide();
+        }
+        if (prefs.navBar()) {
+            navBar.show();
+        } else {
+            navBar.hide();
         }
         if (listening) {
             stopListening();
@@ -230,20 +238,18 @@ public class WakeService extends Service implements SensorEventListener,
 
         long sinceReg = now - lastRegisterMs;
         boolean silent = now - lastAccelMs > STALL_MS;
-        if (silent && (!stallHandled || sinceReg >= RETRY_MS)) {
-            // Aliran data berhenti padahal CPU hidup. Catat berapa lama ia hidup sejak
-            // didaftarkan, lalu hidupkan lagi dengan mendaftarkan ulang sensor.
+        // Sensor tidur saat HP diam adalah perilaku normal hardware: ia bangun sendiri saat
+        // HP diketuk (terbukti di log). Daftar ulang justru menghasilkan "ketukan" palsu,
+        // jadi hanya dilakukan sebagai cadangan bila sensor diam sangat lama.
+        if (silent && !stallHandled) {
             long alive = lastAccelMs - lastRegisterMs;
-            if (!stallHandled && alive > 1000L) aliveSpanMs = alive;
+            if (alive > 1000L) aliveSpanMs = alive;
             Diag.aliveMs = aliveSpanMs;
-            Diag.log("ACCEL macet " + (now - lastAccelMs) + "ms (hidup " + alive
-                    + "ms) -> daftar ulang");
-            Diag.restarts++;
+            Diag.log("ACCEL tidur (hemat daya hardware), menunggu ketukan");
             stallHandled = true;
-            reregisterSensors();
-        } else if (!silent && aliveSpanMs > 0 && sinceReg >= aliveSpanMs * 6 / 10) {
-            // Aliran biasanya mati setelah ~aliveSpanMs: daftar ulang lebih dulu, sebelum mati.
-            Diag.periodic++;
+        } else if (silent && sinceReg >= RETRY_MS && now - lastAccelMs >= RETRY_MS) {
+            Diag.log("ACCEL diam " + (now - lastAccelMs) / 1000 + "s -> daftar ulang (cadangan)");
+            Diag.restarts++;
             reregisterSensors();
         }
     }
@@ -298,7 +304,8 @@ public class WakeService extends Service implements SensorEventListener,
 
     @Override
     public void onTap(float jerk) {
-        Diag.log("TAP kekuatan " + String.format("%.1f", jerk));
+        Diag.log(jerk == 0f ? "TAP 1 = sensor bangun"
+                : "TAP kekuatan " + String.format("%.1f", jerk));
     }
 
     @Override

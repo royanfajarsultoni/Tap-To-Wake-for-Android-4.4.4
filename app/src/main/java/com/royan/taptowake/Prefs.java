@@ -8,7 +8,6 @@ final class Prefs {
     static final String K_ENABLED = "enabled";
     static final String K_KNOCK = "knock";
     static final String K_WAVE = "wave";
-    static final String K_POCKET = "pocket_guard";
     static final String K_BUBBLE = "bubble";
     static final String K_NAVBAR = "nav_bar";
     static final String K_SENS = "sensitivity";
@@ -24,7 +23,6 @@ final class Prefs {
     boolean enabled() { return sp.getBoolean(K_ENABLED, true); }
     boolean knock() { return sp.getBoolean(K_KNOCK, true); }
     boolean wave() { return sp.getBoolean(K_WAVE, true); }
-    boolean pocketGuard() { return sp.getBoolean(K_POCKET, true); }
     boolean bubble() { return sp.getBoolean(K_BUBBLE, true); }
     boolean navBar() { return sp.getBoolean(K_NAVBAR, false); }
     /** 0..100, makin tinggi makin sensitif. */

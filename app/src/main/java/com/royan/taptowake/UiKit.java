@@ -5,32 +5,38 @@ import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.ClipDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
-/** Gaya visual "cyberpunk minimalis": palet, grid, panel bersudut potong, tombol. */
+/** Tema "Synthwave": ungu neon + biru listrik di atas latar indigo gelap, sudut membulat. */
 final class UiKit {
 
-    static final int BG = 0xFF070B10;
-    static final int PANEL = 0xFF0D141C;
-    static final int CYAN = 0xFF00E5FF;
-    static final int MAGENTA = 0xFFFF2E88;
-    static final int TEXT = 0xFFD6F4FF;
-    static final int DIM = 0xFF6F8C99;
-    static final int LINE = 0x5500E5FF;
+    static final int BG = 0xFF0B0716;
+    static final int PANEL = 0xFF120B22;
+    static final int PANEL_DEEP = 0xFF0B0716;
+    static final int ACCENT = 0xFFC27BFF;     // ungu neon (utama)
+    static final int ACCENT_STRONG = 0xFFB44CFF;
+    static final int ACCENT2 = 0xFF6FA2FF;    // biru listrik (pendamping)
+    static final int ACCENT2_STRONG = 0xFF3D8BFF;
+    static final int HOT = 0xFFFF6FD8;        // pink-ungu untuk aksi "bahaya" (kunci, nonaktifkan)
+    static final int TEXT = 0xFFEDE6FF;
+    static final int DIM = 0xFFA99BC9;
+    static final int OFF = 0xFF3A2C5C;
+    static final int LINE = 0x55B44CFF;
+
+    private static Typeface body;
+    private static Typeface bodyBold;
+    private static Typeface display;
 
     private UiKit() {
     }
@@ -39,22 +45,52 @@ final class UiKit {
         return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    static int alpha(int color, int a) {
+        return (color & 0x00FFFFFF) | (a << 24);
+    }
+
+    // ---------------------------------------------------------------- font
+
+    private static Typeface load(Context c, String file, Typeface fallback) {
+        try {
+            return Typeface.createFromAsset(c.getAssets(), "fonts/" + file);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    static Typeface body(Context c) {
+        if (body == null) body = load(c, "Rajdhani-SemiBold.ttf", Typeface.DEFAULT);
+        return body;
+    }
+
+    static Typeface bodyBold(Context c) {
+        if (bodyBold == null) bodyBold = load(c, "Rajdhani-Bold.ttf", Typeface.DEFAULT_BOLD);
+        return bodyBold;
+    }
+
+    static Typeface display(Context c) {
+        if (display == null) display = load(c, "Orbitron-Bold.ttf", Typeface.DEFAULT_BOLD);
+        return display;
+    }
+
     // ------------------------------------------------------------ drawable
 
-    /** Latar gelap dengan garis grid tipis dan cahaya cyan samar di bagian atas. */
+    /** Latar: grid ungu-biru sangat tipis + cahaya ungu lembut di atas. */
     static final class GridBackground extends Drawable {
         private final Paint fill = new Paint();
-        private final Paint line = new Paint();
+        private final Paint lineV = new Paint();
+        private final Paint lineH = new Paint();
         private final Paint glow = new Paint();
         private final float cell;
-        private final float glowHeight;
+        private final float glowR;
 
         GridBackground(Context c) {
-            cell = dp(c, 28);
-            glowHeight = dp(c, 220);
+            cell = dp(c, 26);
+            glowR = dp(c, 320);
             fill.setColor(BG);
-            line.setColor(0x1500E5FF);
-            line.setStrokeWidth(1f);
+            lineV.setColor(0x103D8BFF);
+            lineH.setColor(0x12B44CFF);
         }
 
         @Override
@@ -62,14 +98,14 @@ final class UiKit {
             Rect b = getBounds();
             canvas.drawRect(b, fill);
             for (float x = b.left; x <= b.right; x += cell) {
-                canvas.drawLine(x, b.top, x, b.bottom, line);
+                canvas.drawLine(x, b.top, x, b.bottom, lineV);
             }
             for (float y = b.top; y <= b.bottom; y += cell) {
-                canvas.drawLine(b.left, y, b.right, y, line);
+                canvas.drawLine(b.left, y, b.right, y, lineH);
             }
-            glow.setShader(new LinearGradient(0, b.top, 0, b.top + glowHeight,
-                    0x3300E5FF, 0x0000E5FF, Shader.TileMode.CLAMP));
-            canvas.drawRect(b.left, b.top, b.right, b.top + glowHeight, glow);
+            glow.setShader(new RadialGradient(b.exactCenterX(), b.top, glowR,
+                    0x30B44CFF, 0x00B44CFF, Shader.TileMode.CLAMP));
+            canvas.drawRect(b.left, b.top, b.right, b.top + glowR, glow);
         }
 
         @Override
@@ -86,57 +122,25 @@ final class UiKit {
         }
     }
 
-    /** Persegi dengan sudut kiri-atas dan kanan-bawah dipotong miring. */
-    static final class Chamfer extends Drawable {
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private final float cut;
+    static GradientDrawable rounded(int fill, int stroke, float strokePx, float radiusPx) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(radiusPx);
+        if (strokePx > 0) g.setStroke((int) strokePx, stroke);
+        return g;
+    }
 
-        Chamfer(int fillColor, int strokeColor, float strokePx, float cutPx) {
-            fill.setStyle(Paint.Style.FILL);
-            fill.setColor(fillColor);
-            stroke.setStyle(Paint.Style.STROKE);
-            stroke.setColor(strokeColor);
-            stroke.setStrokeWidth(strokePx);
-            cut = cutPx;
-        }
-
-        @Override
-        protected void onBoundsChange(Rect r) {
-            float h = stroke.getStrokeWidth() / 2f;
-            float l = r.left + h;
-            float t = r.top + h;
-            float rr = r.right - h;
-            float b = r.bottom - h;
-            path.reset();
-            path.moveTo(l + cut, t);
-            path.lineTo(rr, t);
-            path.lineTo(rr, b - cut);
-            path.lineTo(rr - cut, b);
-            path.lineTo(l, b);
-            path.lineTo(l, t + cut);
-            path.close();
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            canvas.drawPath(path, fill);
-            canvas.drawPath(path, stroke);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter cf) {
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
+    /** Garis pemisah gradasi biru → ungu. */
+    static View gradientLine(Context c, int heightDp, int topDp) {
+        View v = new View(c);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{ACCENT2_STRONG, ACCENT_STRONG, alpha(ACCENT_STRONG, 0)});
+        setBg(v, g);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(c, heightDp));
+        p.topMargin = dp(c, topDp);
+        v.setLayoutParams(p);
+        return v;
     }
 
     // ------------------------------------------------------------- widget
@@ -151,7 +155,16 @@ final class UiKit {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
-        t.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
+        t.setTypeface(bold ? bodyBold(c) : body(c));
+        return t;
+    }
+
+    static TextView mono(Context c, String s, float sp, int color) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setTypeface(Typeface.MONOSPACE);
         return t;
     }
 
@@ -162,74 +175,61 @@ final class UiKit {
         return p;
     }
 
-    static View divider(Context c, int color) {
-        View v = new View(c);
-        v.setBackgroundColor(color);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 1));
-        p.topMargin = dp(c, 6);
-        p.bottomMargin = dp(c, 6);
-        v.setLayoutParams(p);
-        return v;
-    }
-
-    /** Kartu bertajuk, mis. "> WAKE_TRIGGER". */
+    /** Kartu membulat bertajuk, mis. "WAKE_TRIGGER". */
     static LinearLayout card(Context c, String title) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        setBg(l, new Chamfer(PANEL, LINE, dp(c, 1), dp(c, 12)));
+        setBg(l, rounded(PANEL, LINE, dp(c, 1), dp(c, 16)));
         l.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 14));
-        l.setLayoutParams(matchWrap(c, 14));
-        l.addView(label(c, "> " + title, 13f, CYAN, true));
-        l.addView(divider(c, LINE));
+        l.setLayoutParams(matchWrap(c, 12));
+        TextView t = new TextView(c);
+        t.setText(title);
+        t.setTextSize(11f);
+        t.setTextColor(ACCENT);
+        t.setTypeface(display(c));
+        l.addView(t);
+        l.addView(gradientLine(c, 1, 8));
         return l;
     }
 
-    /** Kotak "layar terminal" kecil di dalam kartu. */
+    /** Kotak dalam kartu (mis. uji sensor). */
     static LinearLayout inset(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        setBg(l, new Chamfer(0xFF05090D, 0x3300E5FF, dp(c, 1), dp(c, 8)));
+        setBg(l, rounded(PANEL_DEEP, 0x333D8BFF, dp(c, 1), dp(c, 12)));
         l.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
         l.setLayoutParams(matchWrap(c, 10));
         return l;
     }
 
-    static TextView button(Context c, String text, final int accent, View.OnClickListener click) {
-        TextView t = label(c, text, 13f, accent, true);
+    static TextView button(Context c, String text, int accent, View.OnClickListener click) {
+        TextView t = label(c, text, 15f, accent, true);
         t.setGravity(Gravity.CENTER);
         StateListDrawable sl = new StateListDrawable();
         sl.addState(new int[]{android.R.attr.state_pressed},
-                new Chamfer((accent & 0x00FFFFFF) | 0x55000000, accent, dp(c, 1), dp(c, 8)));
-        sl.addState(new int[]{}, new Chamfer(0xFF0A1118, accent, dp(c, 1), dp(c, 8)));
+                rounded(alpha(accent, 0x44), accent, dp(c, 1.5f), dp(c, 14)));
+        sl.addState(new int[]{}, rounded(alpha(accent, 0x14), alpha(accent, 0xB0), dp(c, 1.5f), dp(c, 14)));
         setBg(t, sl);
-        t.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+        t.setPadding(dp(c, 14), dp(c, 11), dp(c, 14), dp(c, 11));
         t.setLayoutParams(matchWrap(c, 10));
         t.setClickable(true);
         t.setOnClickListener(click);
         return t;
     }
 
-    static void styleSeek(Context c, SeekBar s) {
-        GradientDrawable track = new GradientDrawable();
-        track.setColor(0xFF16232D);
-        track.setStroke(dp(c, 1), LINE);
-        track.setSize(1, dp(c, 6));
+    /** Paint garis bercahaya untuk ikon. Pemanggil wajib setLayerType(SOFTWARE) agar glow tampil. */
+    static Paint iconPaint(Context c, int color, float strokeDp, float glowDp) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(dp(c, strokeDp));
+        p.setColor(color);
+        if (glowDp > 0) p.setShadowLayer(dp(c, glowDp), 0, 0, alpha(color, 0xAA));
+        return p;
+    }
 
-        GradientDrawable fillBar = new GradientDrawable();
-        fillBar.setColor(CYAN);
-        fillBar.setSize(1, dp(c, 6));
-        ClipDrawable clip = new ClipDrawable(fillBar, Gravity.LEFT, ClipDrawable.HORIZONTAL);
-
-        LayerDrawable layers = new LayerDrawable(new Drawable[]{track, clip});
-        layers.setId(0, android.R.id.background);
-        layers.setId(1, android.R.id.progress);
-        s.setProgressDrawable(layers);
-
-        GradientDrawable thumb = new GradientDrawable();
-        thumb.setColor(MAGENTA);
-        thumb.setSize(dp(c, 10), dp(c, 22));
-        s.setThumb(thumb);
-        s.setPadding(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8));
+    static LinearGradient purpleBlue(float x0, float y0, float x1, float y1) {
+        return new LinearGradient(x0, y0, x1, y1, ACCENT2_STRONG, ACCENT_STRONG, Shader.TileMode.CLAMP);
     }
 }

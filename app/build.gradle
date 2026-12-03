@@ -10,8 +10,8 @@ android {
         applicationId 'com.royan.taptowake'
         minSdk 19      // Android 4.4 KitKat
         targetSdk 19   // sengaja 19: perilaku izin KitKat, tanpa runtime permission
-        versionCode 7
-        versionName '1.2.1'
+        versionCode 8
+        versionName '1.3'
     }
 
     buildTypes {

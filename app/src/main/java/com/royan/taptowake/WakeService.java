@@ -54,12 +54,12 @@ public class WakeService extends Service implements SensorEventListener,
     private WaveDetector wave;
     private OverlayController overlay;
     private NavBar navBar;
+    private final Torch torch = new Torch();
     private boolean listening;
     private long ignoreUntil;
     private long lastAccelMs;
     private long lastRegisterMs;
     private long aliveSpanMs;   // berapa lama aliran data biasanya hidup sebelum macet
-    private boolean pocketLogged;
     private boolean stallHandled;
 
     private final Handler handler = new Handler();
@@ -78,6 +78,7 @@ public class WakeService extends Service implements SensorEventListener,
             String a = intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) {
                 Diag.log("SCREEN off");
+                overlay.close();
                 startListening();
             } else if (Intent.ACTION_SCREEN_ON.equals(a)) {
                 Diag.log("SCREEN on");
@@ -155,6 +156,7 @@ public class WakeService extends Service implements SensorEventListener,
         }
         overlay.hide();
         navBar.hide();
+        torch.off();
         super.onDestroy();
     }
 
@@ -184,7 +186,7 @@ public class WakeService extends Service implements SensorEventListener,
     }
 
     private boolean wantProx() {
-        return (prefs.wave() || prefs.pocketGuard()) && prox != null;
+        return prefs.wave() && prox != null;
     }
 
     private void registerSensors() {
@@ -201,7 +203,6 @@ public class WakeService extends Service implements SensorEventListener,
         long now = SystemClock.elapsedRealtime();
         lastRegisterMs = now;
         lastAccelMs = now;
-        pocketLogged = false;
         stallHandled = false;
         if (!cpuLock.isHeld()) cpuLock.acquire();
         knock.reset();
@@ -278,15 +279,6 @@ public class WakeService extends Service implements SensorEventListener,
                 knock.reset();
                 return;
             }
-            if (prefs.pocketGuard() && wave.isNear()) {
-                Diag.pocketBlocked++;
-                if (!pocketLogged) {
-                    pocketLogged = true;
-                    Diag.log("POCKET guard memblokir ketukan (sensor jarak = dekat)");
-                }
-                knock.reset();
-                return;
-            }
             knock.onSample(e.values[0], e.values[1], e.values[2], e.timestamp);
         } else if (type == Sensor.TYPE_PROXIMITY) {
             Diag.log("PROX " + e.values[0]);
@@ -347,6 +339,18 @@ public class WakeService extends Service implements SensorEventListener,
             Toast.makeText(this, "Aktifkan Device Admin dulu di aplikasi Tap to Wake",
                     Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    public boolean onTorch() {
+        String err = torch.toggle();
+        if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+        return torch.isOn();
+    }
+
+    @Override
+    public boolean isTorchOn() {
+        return torch.isOn();
     }
 
     @Override

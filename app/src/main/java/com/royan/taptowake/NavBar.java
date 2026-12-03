@@ -2,12 +2,10 @@ package com.royan.taptowake;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
-import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 /**
  * Bilah navigasi tipis yang menempel di bawah layar: BACK / HOME / RECENT.
@@ -30,39 +28,47 @@ final class NavBar {
         return (int) (v * density + 0.5f);
     }
 
-    private TextView key(String text, View.OnClickListener click) {
-        TextView t = new TextView(ctx);
-        t.setText(text);
-        t.setTextColor(UiKit.CYAN);
-        t.setTextSize(13f);
-        t.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        t.setGravity(Gravity.CENTER);
-        t.setLayoutParams(new LinearLayout.LayoutParams(0,
+    private View key(int icon, View.OnClickListener click) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(ctx);
+        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        sl.addState(new int[]{android.R.attr.state_pressed},
+                new android.graphics.drawable.ColorDrawable(0x33B44CFF));
+        sl.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0x00000000));
+        UiKit.setBg(f, sl);
+        Widgets.IconView iv = new Widgets.IconView(ctx, icon, UiKit.ACCENT, 20);
+        f.addView(iv, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        f.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-        t.setClickable(true);
-        t.setOnClickListener(click);
-        return t;
+        f.setClickable(true);
+        f.setOnClickListener(click);
+        return f;
     }
 
     void show() {
         if (bar != null) return;
         bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(0xE6070B10);
+        UiKit.setBg(bar, new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(0xEE0B0716),
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{0x55B44CFF, 0x00B44CFF})}));
 
-        bar.addView(key("<  BACK", new View.OnClickListener() {
+        bar.addView(key(Icons.BACK, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 NavService.back(ctx);
             }
         }));
-        bar.addView(key("O  HOME", new View.OnClickListener() {
+        bar.addView(key(Icons.HOME, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 NavService.home(ctx);
             }
         }));
-        TextView recent = key("[]  RECENT", new View.OnClickListener() {
+        View recent = key(Icons.RECENT, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 NavService.recents(ctx);

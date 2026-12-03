@@ -33,6 +33,7 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
     private TextView testView;
     private TextView adminView;
     private TextView navView;
+    private TextView overlayView;
     private TextView diagView;
     private int taps;
     private int doubles;
@@ -56,6 +57,8 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
         super.onResume();
         refreshAdminStatus();
         refreshNavStatus();
+        refreshOverlayStatus();
+        notifyService();   // pasang ulang tombol melayang (mis. setelah izin baru diberikan)
         refreshDiag();
         testDetector.reset();
         if (accel != null) sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_GAME);
@@ -127,7 +130,7 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
         TextView title = UiKit.label(this, "TAP//WAKE", 30f, UiKit.CYAN, true);
         title.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ver = UiKit.label(this, "v1.2", 12f, UiKit.MAGENTA, true);
+        TextView ver = UiKit.label(this, "v1.2.1", 12f, UiKit.MAGENTA, true);
         row.addView(title);
         row.addView(ver);
         content.addView(row);
@@ -208,8 +211,22 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
     private void buildControlCard() {
         LinearLayout card = UiKit.card(this, "CONTROL");
         addToggle(card, "Tombol melayang", prefs.bubble(), Prefs.K_BUBBLE);
-        card.addView(note("V+ / V- untuk volume, OFF untuk kunci layar. "
-                + "Aksi yang sama ada di notifikasi."));
+        card.addView(note("Ketuk /// untuk membuka panel. Baris atas: <  O  [] "
+                + "(Back, Home, Recent). Baris bawah: V+  V-  OFF. "
+                + "Tekan lama [] untuk menutup aplikasi latar belakang."));
+
+        overlayView = UiKit.label(this, "", 13f, UiKit.TEXT, true);
+        overlayView.setPadding(0, dp(12), 0, 0);
+        card.addView(overlayView);
+        card.addView(UiKit.button(this, "JENDELA MELAYANG :: BUKA IZIN", UiKit.CYAN,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        OverlayPerm.openSettings(MainActivity.this);
+                    }
+                }));
+        card.addView(note("MIUI: Keamanan > Izin > TAP//WAKE > \"Tampilkan jendela munculan\" "
+                + "= Terima. Tanpa ini tombol melayang & bilah nav tidak tampil."));
 
         adminView = UiKit.label(this, "", 13f, UiKit.TEXT, true);
         adminView.setPadding(0, dp(12), 0, 0);
@@ -263,6 +280,20 @@ public class MainActivity extends Activity implements SensorEventListener, Knock
         card.addView(note("Di pengaturan: pilih \"TAP//WAKE Navigasi\" lalu aktifkan. "
                 + "Wajib untuk Back dan Recent; Home tetap jalan tanpa ini."));
         content.addView(card);
+    }
+
+    private void refreshOverlayStatus() {
+        int st = OverlayPerm.check(this);
+        if (st == OverlayPerm.ALLOWED) {
+            overlayView.setText("JENDELA MELAYANG :: [ DIIZINKAN ]");
+            overlayView.setTextColor(UiKit.CYAN);
+        } else if (st == OverlayPerm.DENIED) {
+            overlayView.setText("JENDELA MELAYANG :: [ DITOLAK ]");
+            overlayView.setTextColor(UiKit.MAGENTA);
+        } else {
+            overlayView.setText("JENDELA MELAYANG :: [ TIDAK DIKETAHUI ]");
+            overlayView.setTextColor(UiKit.DIM);
+        }
     }
 
     private void refreshNavStatus() {

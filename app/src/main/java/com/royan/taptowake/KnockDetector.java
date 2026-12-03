@@ -14,7 +14,7 @@ final class KnockDetector {
     }
 
     private static final long MIN_GAP_NS = 100000000L;    // 100 ms: abaikan getaran sisa ketukan yang sama
-    private static final long MAX_GAP_NS = 500000000L;    // 500 ms: jeda terlama antar dua ketukan
+    private static final long MAX_GAP_NS = 600000000L;    // 600 ms: jeda terlama antar dua ketukan
     private static final long RING_NS = 150000000L;       // 150 ms: lama getaran sisa sebuah ketukan
     private static final long COOLDOWN_NS = 1200000000L;  // 1,2 dtk jeda setelah terpicu
     private static final float QUIET_MAX = 1.2f;          // di atas ini HP dianggap sedang digerakkan
@@ -28,6 +28,10 @@ final class KnockDetector {
     private long firstTapNs;
     private long lastFireNs;
     private long lastSampleNs;
+    private boolean resumedTap;
+
+    private static final long RESUME_GAP_NS = 1000000000L;      // >1 dtk tanpa data = sensor baru bangun
+    private static final long MAX_GAP_RESUME_NS = 900000000L;   // jeda ketukan ke-2 setelah sensor bangun
 
     KnockDetector(Listener listener) {
         this.listener = listener;
@@ -63,6 +67,23 @@ final class KnockDetector {
             hasLast = true;
             return;
         }
+        // Sensor Redmi 2 "tidur" setelah ~5 dtk HP diam dan baru bangun lagi saat HP bergerak.
+        // Ketukan yang membangunkannya tidak terekam utuh (sampel pertama bernilai palsu ~21),
+        // jadi: buang sampel itu, tapi hitung kebangkitan sensor sebagai KETUKAN PERTAMA.
+        if (tNs - lastSampleNs > RESUME_GAP_NS) {
+            lx = x;
+            ly = y;
+            lz = z;
+            lastSampleNs = tNs;
+            noise = 0f;
+            if (tNs - lastFireNs >= COOLDOWN_NS) {
+                waitingSecond = true;
+                resumedTap = true;
+                firstTapNs = tNs;
+                listener.onTap(0f);
+            }
+            return;
+        }
         float dx = x - lx;
         float dy = y - ly;
         float dz = z - lz;
@@ -93,8 +114,9 @@ final class KnockDetector {
         if (waitingSecond) {
             long gap = tNs - firstTapNs;
             if (gap < MIN_GAP_NS) return;          // masih getaran dari ketukan pertama
-            if (gap <= MAX_GAP_NS) {
+            if (gap <= (resumedTap ? MAX_GAP_RESUME_NS : MAX_GAP_NS)) {
                 waitingSecond = false;
+                resumedTap = false;
                 lastFireNs = tNs;
                 listener.onTap(jerk);
                 listener.onDoubleKnock();
@@ -102,6 +124,7 @@ final class KnockDetector {
             }
         }
         waitingSecond = true;
+        resumedTap = false;
         firstTapNs = tNs;
         listener.onTap(jerk);
     }

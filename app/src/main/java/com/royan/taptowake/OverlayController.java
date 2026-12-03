@@ -209,8 +209,10 @@ final class OverlayController {
 
         try {
             wm.addView(root, lp);
+            Diag.log("OVERLAY tombol tampil (izin=" + OverlayPerm.check(ctx) + ")");
         } catch (Exception ex) {
-            // Izin "jendela melayang" ditolak (mis. oleh MIUI): jalan terus tanpa tombol melayang.
+            // Izin "jendela melayang" ditolak: jalan terus tanpa tombol melayang.
+            Diag.log("OVERLAY tombol GAGAL: " + ex.getClass().getSimpleName() + " " + ex.getMessage());
             root = null;
             panel = null;
         }

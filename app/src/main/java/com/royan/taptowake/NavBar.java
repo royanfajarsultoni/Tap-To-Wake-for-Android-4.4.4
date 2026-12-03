@@ -85,7 +85,9 @@ final class NavBar {
         lp.gravity = Gravity.BOTTOM;
         try {
             wm.addView(bar, lp);
+            Diag.log("OVERLAY bilah nav tampil");
         } catch (Exception ex) {
+            Diag.log("OVERLAY bilah nav GAGAL: " + ex.getClass().getSimpleName() + " " + ex.getMessage());
             bar = null;   // izin jendela melayang ditolak
         }
     }

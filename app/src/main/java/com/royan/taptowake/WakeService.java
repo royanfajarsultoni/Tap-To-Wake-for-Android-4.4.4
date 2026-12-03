@@ -41,7 +41,7 @@ public class WakeService extends Service implements SensorEventListener,
     private static final long WARMUP_MS = 700L;
     private static final long WATCHDOG_MS = 1000L;       // pemeriksaan kesehatan tiap 1 dtk
     private static final long STALL_MS = 2000L;          // tanpa data accelerometer selama ini = macet
-    private static final long REARM_MS = 150L;           // sampel pertama setelah daftar ulang dibuang
+    private static final long REARM_MS = 800L;           // sampel pertama setelah daftar ulang dibuang
     private static final long RETRY_MS = 120000L;        // cadangan: daftar ulang bila diam > 2 menit
 
     private Prefs prefs;
@@ -167,16 +167,12 @@ public class WakeService extends Service implements SensorEventListener,
 
     private void applyPrefs() {
         knock.setSensitivity(prefs.sensitivity());
-        if (prefs.bubble()) {
-            overlay.show();
-        } else {
-            overlay.hide();
-        }
-        if (prefs.navBar()) {
-            navBar.show();
-        } else {
-            navBar.hide();
-        }
+        // Selalu lepas lalu pasang ulang: kalau izin baru saja diberikan, jendela yang
+        // sebelumnya "ditelan" MIUI tidak akan muncul tanpa addView() ulang.
+        overlay.hide();
+        navBar.hide();
+        if (prefs.bubble()) overlay.show();
+        if (prefs.navBar()) navBar.show();
         if (listening) {
             stopListening();
             startListening();
